@@ -1,17 +1,21 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Final Exam Target Calculator</title>
+
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -29,19 +33,48 @@
               700: '#1d4ed8',
               800: '#1e40af',
               900: '#1e3a8a',
+              950: '#172554',
             }
           }
         }
       }
     };
   </script>
+
+  <!-- Theme Initialization: Defaults to clean Light Mode unless Dark Mode was explicitly saved -->
+  <script>
+    (function () {
+      try {
+        const savedTheme = localStorage.getItem('final_exam_calc_theme_v1');
+        if (savedTheme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <style>
     body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-    /* Custom Range Slider */
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hide native number input spinners for cleaner layout */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Custom Range Slider Styling */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -53,6 +86,9 @@
       border-radius: 9999px;
       background: #dbeafe;
     }
+    .dark input[type="range"]::-webkit-slider-runnable-track {
+      background: #1e293b;
+    }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
@@ -62,12 +98,32 @@
       width: 20px;
       border-radius: 9999px;
       border: 3px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+      transition: transform 0.15s ease, background-color 0.15s ease;
     }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+    .dark input[type="range"]::-webkit-slider-thumb {
+      background-color: #3b82f6;
+      border-color: #0f172a;
+    }
+    input[type="range"].neutral-slider::-webkit-slider-thumb {
+      background-color: #94a3b8;
+      box-shadow: none;
+    }
+    .dark input[type="range"].neutral-slider::-webkit-slider-thumb {
+      background-color: #475569;
+      box-shadow: none;
+    }
+
     input[type="range"]::-moz-range-track {
       height: 8px;
       border-radius: 9999px;
       background: #dbeafe;
+    }
+    .dark input[type="range"]::-moz-range-track {
+      background: #1e293b;
     }
     input[type="range"]::-moz-range-thumb {
       background-color: #2563eb;
@@ -75,298 +131,485 @@
       width: 20px;
       border-radius: 9999px;
       border: 3px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+    .dark input[type="range"]::-moz-range-thumb {
+      background-color: #3b82f6;
+      border-color: #0f172a;
+    }
+    input[type="range"].neutral-slider::-moz-range-thumb {
+      background-color: #94a3b8;
+      box-shadow: none;
+    }
+    .dark input[type="range"].neutral-slider::-moz-range-thumb {
+      background-color: #475569;
+      box-shadow: none;
     }
   </style>
 </head>
-<body class="antialiased selection:bg-brand-100 selection:text-brand-800 min-h-screen flex flex-col">
+<body class="antialiased bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 selection:bg-brand-100 selection:text-brand-800 dark:selection:bg-brand-900 dark:selection:text-brand-200 min-h-screen flex flex-col transition-colors duration-200">
 
-  <!-- Clean Top Header -->
-  <header class="bg-white border-b border-slate-200/80">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-white flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <!-- =====================================================================
+       TOP HEADER: TITLE, LIGHT/DARK MODE TOGGLE & CLEAR ALL BUTTON
+  ====================================================================== -->
+  <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-b border-slate-200/80 dark:border-slate-800 sticky top-0 z-20 transition-colors duration-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+      <!-- App Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-700 text-white flex items-center justify-center shadow-xs shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
         </div>
         <div>
-          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Final Exam Target Calculator</h1>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Enter your continuous assessment marks to find your required final exam score</p>
+          <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">Final Exam Target Calculator</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">50% Continuous Assessment + 50% Final Exam • Single-Course GPA Planner</p>
         </div>
       </div>
 
-      <button type="button" onclick="resetCalculator()" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-brand-700 bg-slate-100 hover:bg-brand-50 rounded-xl border border-slate-200/80 hover:border-brand-200 transition">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-        Reset
-      </button>
+      <!-- Header Controls -->
+      <div class="flex items-center gap-2.5 self-start sm:self-auto">
+        <!-- Light / Dark Mode Toggle -->
+        <button type="button" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle color theme"
+          class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-slate-700/80 rounded-xl border border-slate-200/90 dark:border-slate-700 transition cursor-pointer">
+          <!-- Sun Icon (shown when dark mode is active) -->
+          <svg class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon Icon (shown when light mode is active) -->
+          <svg class="w-4 h-4 text-slate-600 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <span class="dark:hidden">Dark Mode</span>
+          <span class="hidden dark:inline">Light Mode</span>
+        </button>
+
+        <!-- Clear All Button -->
+        <button type="button" onclick="resetAll()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl border border-slate-200/90 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-800/70 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          Clear All
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Main Single-Screen Two-Column Layout -->
+  <!-- =====================================================================
+       MAIN TWO-COLUMN WORKSPACE
+  ====================================================================== -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
       <!-- ===================================================================
-           LEFT CARD: CONTINUOUS ASSESSMENT MARKS (50% OF COURSE)
+           LEFT COLUMN: CONTINUOUS ASSESSMENT INPUTS & LIVE BREAKDOWN (50%)
       ==================================================================== -->
-      <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Continuous Assessment Marks</h2>
-            <p class="text-xs text-slate-500 mt-0.5">50% of Course • Best 2 of 3 Class Tests counted automatically</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold border border-brand-100">50% Weight</span>
-        </div>
-
-        <div class="divide-y divide-slate-100">
-          <!-- Class Test 1 -->
-          <div id="ct-row-0" class="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+      <section class="lg:col-span-6 space-y-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden transition-colors duration-200">
+          <!-- Card Header -->
+          <div class="px-5 sm:px-6 py-4 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-bold text-slate-900">Class Test 1</span>
-                <span id="ct-badge-0" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Kept</span>
-              </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">Converted to / 2.50</p>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Continuous Assessment</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Best 2 of 3 Class Tests (/10) + Assignment (/10) + Midterm (/20) + Attendance (/10)</p>
             </div>
-            <div class="flex items-center gap-2.5">
-              <div>
-                <label for="ct1-obt" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Obtained</label>
-                <input type="number" id="ct1-obt" step="0.1" min="0" oninput="handleInputChange()" class="w-20 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
+            <span class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/90 text-brand-700 dark:text-brand-300 text-xs font-bold border border-brand-100 dark:border-brand-800/70 shrink-0">
+              50 Marks Max
+            </span>
+          </div>
+
+          <!-- Assessment Rows -->
+          <div class="divide-y divide-slate-100 dark:divide-slate-800">
+
+            <!-- Class Test 1 -->
+            <div id="ct-row-0" class="px-5 sm:px-6 py-4 transition-colors">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-bold text-slate-900 dark:text-white">Class Test 1</span>
+                    <span id="ct-status-0" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Normalized to 5.00 marks</p>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                  <div>
+                    <label for="ct1-obt" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Obtained</label>
+                    <input type="number" id="ct1-obt" placeholder="Obt." step="any" min="0" autocomplete="off" oninput="onAssessmentInput()"
+                      class="w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold tabular-nums text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                  </div>
+                  <span class="text-slate-300 dark:text-slate-600 font-bold pt-4">/</span>
+                  <div>
+                    <label for="ct1-max" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Out of</label>
+                    <input type="number" id="ct1-max" placeholder="Total" step="any" min="0" autocomplete="off" oninput="onAssessmentInput()"
+                      class="w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                  </div>
+                  <div class="w-24 text-right pl-2.5 border-l border-slate-100 dark:border-slate-800">
+                    <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Converted</span>
+                    <span id="ct1-conv" class="text-sm font-extrabold tabular-nums text-brand-600 dark:text-brand-400">--</span><span class="text-xs text-slate-400 dark:text-slate-500 tabular-nums"> / 5.00</span>
+                  </div>
+                </div>
               </div>
-              <span class="text-slate-300 font-bold pt-4">/</span>
-              <div>
-                <label for="ct1-max" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Total</label>
-                <input type="number" id="ct1-max" step="0.5" min="0.5" oninput="handleInputChange()" class="w-20 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
+              <p id="ct-warn-0" class="hidden mt-2 text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+                <span>Obtained marks cannot exceed Out of marks. Excluded until corrected.</span>
+              </p>
+            </div>
+
+            <!-- Class Test 2 -->
+            <div id="ct-row-1" class="px-5 sm:px-6 py-4 transition-colors">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-bold text-slate-900 dark:text-white">Class Test 2</span>
+                    <span id="ct-status-1" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Normalized to 5.00 marks</p>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                  <div>
+                    <label for="ct2-obt" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Obtained</label>
+                    <input type="number" id="ct2-obt" placeholder="Obt." step="any" min="0" autocomplete="off" oninput="onAssessmentInput()"
+                      class="w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold tabular-nums text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                  </div>
+                  <span class="text-slate-300 dark:text-slate-600 font-bold pt-4">/</span>
+                  <div>
+                    <label for="ct2-max" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Out of</label>
+                    <input type="number" id="ct2-max" placeholder="Total" step="any" min="0" autocomplete="off" oninput="onAssessmentInput()"
+                      class="w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                  </div>
+                  <div class="w-24 text-right pl-2.5 border-l border-slate-100 dark:border-slate-800">
+                    <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Converted</span>
+                    <span id="ct2-conv" class="text-sm font-extrabold tabular-nums text-brand-600 dark:text-brand-400">--</span><span class="text-xs text-slate-400 dark:text-slate-500 tabular-nums"> / 5.00</span>
+                  </div>
+                </div>
               </div>
-              <div class="w-20 text-right pl-2 border-l border-slate-100">
-                <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Score</span>
-                <span id="ct1-conv" class="text-sm font-extrabold text-brand-600">0.00</span><span class="text-xs text-slate-400">/2.5</span>
+              <p id="ct-warn-1" class="hidden mt-2 text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+                <span>Obtained marks cannot exceed Out of marks. Excluded until corrected.</span>
+              </p>
+            </div>
+
+            <!-- Class Test 3 -->
+            <div id="ct-row-2" class="px-5 sm:px-6 py-4 transition-colors">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-bold text-slate-900 dark:text-white">Class Test 3</span>
+                    <span id="ct-status-2" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Normalized to 5.00 marks</p>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                  <div>
+                    <label for="ct3-obt" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Obtained</label>
+                    <input type="number" id="ct3-obt" placeholder="Obt." step="any" min="0" autocomplete="off" oninput="onAssessmentInput()"
+                      class="w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold tabular-nums text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                  </div>
+                  <span class="text-slate-300 dark:text-slate-600 font-bold pt-4">/</span>
+                  <div>
+                    <label for="ct3-max" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Out of</label>
+                    <input type="number" id="ct3-max" placeholder="Total" step="any" min="0" autocomplete="off" oninput="onAssessmentInput()"
+                      class="w-20 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                  </div>
+                  <div class="w-24 text-right pl-2.5 border-l border-slate-100 dark:border-slate-800">
+                    <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Converted</span>
+                    <span id="ct3-conv" class="text-sm font-extrabold tabular-nums text-brand-600 dark:text-brand-400">--</span><span class="text-xs text-slate-400 dark:text-slate-500 tabular-nums"> / 5.00</span>
+                  </div>
+                </div>
               </div>
+              <p id="ct-warn-2" class="hidden mt-2 text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+                <span>Obtained marks cannot exceed Out of marks. Excluded until corrected.</span>
+              </p>
+            </div>
+
+            <!-- Best 2 CTs Subtotal Bar -->
+            <div class="px-5 sm:px-6 py-2.5 bg-brand-50/70 dark:bg-brand-950/40 flex items-center justify-between">
+              <span class="text-xs font-semibold text-brand-800 dark:text-brand-300">Best 2 Class Tests Subtotal</span>
+              <span id="best2-ct-total" class="text-sm font-extrabold tabular-nums text-brand-700 dark:text-brand-300">0.00 / 10</span>
+            </div>
+
+            <!-- Assignment / Presentation / Term Paper -->
+            <div class="px-5 sm:px-6 py-4">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <label for="assign-obt" class="text-sm font-bold text-slate-900 dark:text-white block">Assignment / Presentation / Term Paper</label>
+                  <span class="text-[11px] text-slate-400 dark:text-slate-500">Enter marks between 0 and 10</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <input type="number" id="assign-obt" placeholder="0–10" step="any" min="0" max="10" autocomplete="off" oninput="onAssessmentInput()"
+                    class="w-24 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold tabular-nums text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-right focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                  <span class="text-xs font-bold text-slate-400 dark:text-slate-500 w-9 tabular-nums">/ 10</span>
+                </div>
+              </div>
+              <p id="assign-warn" class="hidden mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                Maximum allowed is 10. Capped at 10.00 in total.
+              </p>
+            </div>
+
+            <!-- Midterm Examination -->
+            <div class="px-5 sm:px-6 py-4">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <label for="mid-obt" class="text-sm font-bold text-slate-900 dark:text-white block">Midterm Examination</label>
+                  <span class="text-[11px] text-slate-400 dark:text-slate-500">Enter marks between 0 and 20</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <input type="number" id="mid-obt" placeholder="0–20" step="any" min="0" max="20" autocomplete="off" oninput="onAssessmentInput()"
+                    class="w-24 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold tabular-nums text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-right focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                  <span class="text-xs font-bold text-slate-400 dark:text-slate-500 w-9 tabular-nums">/ 20</span>
+                </div>
+              </div>
+              <p id="mid-warn" class="hidden mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                Maximum allowed is 20. Capped at 20.00 in total.
+              </p>
+            </div>
+
+            <!-- Attendance -->
+            <div class="px-5 sm:px-6 py-4">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <label for="att-obt" class="text-sm font-bold text-slate-900 dark:text-white block">Attendance</label>
+                  <span class="text-[11px] text-slate-400 dark:text-slate-500">Enter marks between 0 and 10</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <input type="number" id="att-obt" placeholder="0–10" step="any" min="0" max="10" autocomplete="off" oninput="onAssessmentInput()"
+                    class="w-24 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold tabular-nums text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-right focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                  <span class="text-xs font-bold text-slate-400 dark:text-slate-500 w-9 tabular-nums">/ 10</span>
+                </div>
+              </div>
+              <p id="att-warn" class="hidden mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                Maximum allowed is 10. Capped at 10.00 in total.
+              </p>
             </div>
           </div>
 
-          <!-- Class Test 2 -->
-          <div id="ct-row-1" class="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-bold text-slate-900">Class Test 2</span>
-                <span id="ct-badge-1" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Kept</span>
+          <!-- Live Breakdown Summary & Total CA Footer -->
+          <div class="px-5 sm:px-6 py-4 bg-slate-50/90 dark:bg-slate-800/70 border-t border-slate-200/80 dark:border-slate-800 space-y-3">
+            <!-- 4-Segment Live Mini Breakdown -->
+            <div class="grid grid-cols-4 gap-2 text-center">
+              <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80">
+                <span class="block text-[10px] font-semibold text-slate-400 dark:text-slate-500">Best 2 CTs</span>
+                <span id="sum-ct" class="text-xs font-extrabold tabular-nums text-slate-800 dark:text-slate-200">0.00</span><span class="text-[10px] text-slate-400">/10</span>
               </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">Converted to / 2.50</p>
-            </div>
-            <div class="flex items-center gap-2.5">
-              <div>
-                <label for="ct2-obt" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Obtained</label>
-                <input type="number" id="ct2-obt" step="0.1" min="0" oninput="handleInputChange()" class="w-20 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
+              <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80">
+                <span class="block text-[10px] font-semibold text-slate-400 dark:text-slate-500">Assign.</span>
+                <span id="sum-assign" class="text-xs font-extrabold tabular-nums text-slate-800 dark:text-slate-200">0.00</span><span class="text-[10px] text-slate-400">/10</span>
               </div>
-              <span class="text-slate-300 font-bold pt-4">/</span>
-              <div>
-                <label for="ct2-max" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Total</label>
-                <input type="number" id="ct2-max" step="0.5" min="0.5" oninput="handleInputChange()" class="w-20 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
+              <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80">
+                <span class="block text-[10px] font-semibold text-slate-400 dark:text-slate-500">Midterm</span>
+                <span id="sum-mid" class="text-xs font-extrabold tabular-nums text-slate-800 dark:text-slate-200">0.00</span><span class="text-[10px] text-slate-400">/20</span>
               </div>
-              <div class="w-20 text-right pl-2 border-l border-slate-100">
-                <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Score</span>
-                <span id="ct2-conv" class="text-sm font-extrabold text-brand-600">0.00</span><span class="text-xs text-slate-400">/2.5</span>
+              <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80">
+                <span class="block text-[10px] font-semibold text-slate-400 dark:text-slate-500">Attend.</span>
+                <span id="sum-att" class="text-xs font-extrabold tabular-nums text-slate-800 dark:text-slate-200">0.00</span><span class="text-[10px] text-slate-400">/10</span>
               </div>
             </div>
-          </div>
 
-          <!-- Class Test 3 -->
-          <div id="ct-row-2" class="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-bold text-slate-900">Class Test 3</span>
-                <span id="ct-badge-2" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Dropped</span>
+            <!-- Total CA Progress Bar & Readout -->
+            <div class="p-4 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 text-white space-y-2.5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-brand-100 block">Total Continuous Assessment</span>
+                  <span class="text-xs text-brand-100/90">50% of final course grade</span>
+                </div>
+                <div class="text-right tabular-nums">
+                  <span id="ca-total-display" class="text-2xl font-extrabold">0.00</span>
+                  <span class="text-sm font-semibold text-brand-200">/ 50</span>
+                </div>
               </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">Converted to / 2.50</p>
-            </div>
-            <div class="flex items-center gap-2.5">
-              <div>
-                <label for="ct3-obt" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Obtained</label>
-                <input type="number" id="ct3-obt" step="0.1" min="0" oninput="handleInputChange()" class="w-20 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
-              </div>
-              <span class="text-slate-300 font-bold pt-4">/</span>
-              <div>
-                <label for="ct3-max" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Total</label>
-                <input type="number" id="ct3-max" step="0.5" min="0.5" oninput="handleInputChange()" class="w-20 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
-              </div>
-              <div class="w-20 text-right pl-2 border-l border-slate-100">
-                <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Score</span>
-                <span id="ct3-conv" class="text-sm font-extrabold text-brand-600">0.00</span><span class="text-xs text-slate-400">/2.5</span>
+              <div class="w-full h-2 bg-brand-900/50 rounded-full overflow-hidden">
+                <div id="ca-progress-bar" class="h-full bg-white rounded-full transition-all duration-300" style="width: 0%"></div>
               </div>
             </div>
-          </div>
-
-          <!-- Best 2 CTs Subtotal Bar -->
-          <div class="px-6 py-2.5 bg-brand-50/70 flex items-center justify-between">
-            <span class="text-xs font-semibold text-brand-800">Best 2 Class Tests Total</span>
-            <span id="best2-ct-display" class="text-sm font-extrabold text-brand-700">0.00 / 5.00</span>
-          </div>
-
-          <!-- Assignment / Term Paper / Presentation -->
-          <div class="px-6 py-4 flex items-center justify-between gap-4">
-            <div>
-              <label for="assign-obt" class="text-sm font-bold text-slate-900 block">Assignment / Term Paper / Presentation</label>
-              <span class="text-[11px] text-slate-400">Maximum 10 marks</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <input type="number" id="assign-obt" step="0.1" min="0" max="10" oninput="handleInputChange()" class="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
-              <span class="text-xs font-bold text-slate-400 w-10">/ 10</span>
-            </div>
-          </div>
-
-          <!-- Midterm Examination -->
-          <div class="px-6 py-4 flex items-center justify-between gap-4">
-            <div>
-              <label for="mid-obt" class="text-sm font-bold text-slate-900 block">Midterm Examination</label>
-              <span class="text-[11px] text-slate-400">Maximum 20 marks</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <input type="number" id="mid-obt" step="0.1" min="0" max="20" oninput="handleInputChange()" class="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
-              <span class="text-xs font-bold text-slate-400 w-10">/ 20</span>
-            </div>
-          </div>
-
-          <!-- Attendance -->
-          <div class="px-6 py-4 flex items-center justify-between gap-4">
-            <div>
-              <label for="att-obt" class="text-sm font-bold text-slate-900 block">Attendance</label>
-              <span class="text-[11px] text-slate-400">Maximum 10 marks</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <input type="number" id="att-obt" step="0.1" min="0" max="10" oninput="handleInputChange()" class="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
-              <span class="text-xs font-bold text-slate-400 w-10">/ 10</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Live Continuous Assessment Summary Footer -->
-        <div class="px-6 py-4 bg-gradient-to-r from-brand-600 to-brand-700 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-100 block">Raw Total (R)</span>
-            <span id="raw-total-display" class="text-lg font-extrabold">0.00 <span class="text-xs font-semibold text-brand-200">/ 45</span></span>
-          </div>
-          <div class="sm:text-right">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-100 block">Converted Continuous Assessment</span>
-            <span id="ca-total-display" class="text-2xl font-extrabold">0.00 <span class="text-sm font-semibold text-brand-200">/ 50</span></span>
           </div>
         </div>
       </section>
 
       <!-- ===================================================================
-           RIGHT CARD: TARGET GPA & FINAL EXAM REQUIREMENT (50% OF COURSE)
+           RIGHT COLUMN: TARGET GPA, FINAL EXAM REQUIREMENT, ALL-GRADES & SIMULATOR
       ==================================================================== -->
       <section class="lg:col-span-6 space-y-6">
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
+
+        <!-- 1. Target GPA Selector & Required Final Exam Hero Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden transition-colors duration-200">
+          <div class="px-5 sm:px-6 py-4 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Target GPA & Final Exam Requirement</h2>
-              <p class="text-xs text-slate-500 mt-0.5">50% of Course • Select desired course GPA below</p>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Final Exam Target</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Select your desired course GPA to calculate required final marks</p>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold border border-brand-100">50% Weight</span>
+            <span class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/90 text-brand-700 dark:text-brand-300 text-xs font-bold border border-brand-100 dark:border-brand-800/70 shrink-0">
+              50% Weight
+            </span>
           </div>
 
-          <div class="p-6 space-y-6">
-            <!-- Target Course GPA Selector (Dropdown + Quick-Select Pills) -->
+          <div class="p-5 sm:p-6 space-y-5">
+            <!-- Target GPA Dropdown + Quick-Select Pills -->
             <div>
-              <div class="flex items-center justify-between gap-3 mb-2.5">
-                <label for="target-gpa-select" class="text-xs font-bold uppercase tracking-wider text-slate-500">Desired Course GPA</label>
-                <select id="target-gpa-select" onchange="setTargetGPA(parseFloat(this.value))" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                  <!-- Populated dynamically -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                <label for="target-gpa-select" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Desired Course GPA
+                </label>
+                <select id="target-gpa-select" onchange="onSelectDropdownGPA(this.value)"
+                  class="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                  <option value="" selected>-- Select Target GPA --</option>
+                  <option value="4.00">4.00 — A+ (80% min)</option>
+                  <option value="3.75">3.75 — A (75% min)</option>
+                  <option value="3.50">3.50 — A- (70% min)</option>
+                  <option value="3.25">3.25 — B+ (65% min)</option>
+                  <option value="3.00">3.00 — B (60% min)</option>
+                  <option value="2.75">2.75 — B- (55% min)</option>
+                  <option value="2.50">2.50 — C+ (50% min)</option>
+                  <option value="2.25">2.25 — C (45% min)</option>
+                  <option value="2.00">2.00 — D (40% min)</option>
                 </select>
               </div>
-              <div id="target-gpa-pills" class="grid grid-cols-3 gap-2">
-                <!-- Populated dynamically -->
+
+              <!-- 6 Quick-Select Pills (4.00, 3.75, 3.50, 3.25, 3.00, 2.00) -->
+              <div id="quick-gpa-pills" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <!-- Rendered via JS with zero active pills initially -->
               </div>
             </div>
 
-            <!-- Prominent Hero Result Box -->
-            <div id="hero-result-box" class="p-6 rounded-2xl bg-gradient-to-br from-brand-50 via-white to-blue-50/60 border border-brand-200/80 space-y-4">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Required Final Exam Score</span>
-                <span id="status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Target Achievable</span>
+            <!-- Empty Prompt Card (shown when NO Target GPA is selected) -->
+            <div id="empty-target-prompt" class="p-6 sm:p-7 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 text-center space-y-2.5">
+              <div class="w-11 h-11 rounded-2xl bg-brand-50 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
               </div>
-
-              <div class="flex items-baseline gap-2">
-                <span id="required-final-display" class="text-5xl sm:text-6xl font-extrabold text-brand-600 tracking-tight">0.00</span>
-                <span class="text-xl sm:text-2xl font-bold text-slate-400">/ 100</span>
-              </div>
-
-              <!-- Unreachable Max GPA Notice (shown only when >100 needed) -->
-              <p id="unreachable-note" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200/80 px-3.5 py-2.5 rounded-xl">
-                Even with 100/100 on the final exam, your maximum achievable grade is <strong id="max-possible-grade">A (3.75)</strong>.
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Pick Your Desired Course GPA</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                Select a GPA pill or choose from the dropdown above to see the exact marks you need out of <strong class="text-slate-700 dark:text-slate-300">100</strong> on your final exam.
               </p>
-
-              <!-- Visual Progress Breakdown Bar -->
-              <div class="pt-1 space-y-2">
-                <div class="w-full h-3 bg-slate-200/70 rounded-full overflow-hidden flex">
-                  <div id="bar-ca" class="bg-brand-600 h-full transition-all duration-300" style="width: 40%"></div>
-                  <div id="bar-final" class="bg-amber-400 h-full transition-all duration-300" style="width: 35%"></div>
-                </div>
-                <p id="breakdown-line" class="text-xs text-slate-600 leading-relaxed">
-                  Current CA (<strong class="text-slate-900">0.00 / 50</strong>) + Required Final Contribution (<strong class="text-slate-900">0.00 / 50</strong>) = Minimum Semester Total (<strong class="text-brand-700">75 / 100</strong>)
-                </p>
-              </div>
             </div>
 
-            <!-- Quick Milestones Mini-Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Next Higher Grade</span>
-                <div id="next-grade-label" class="text-xs font-semibold text-slate-600 mt-0.5">A+ (4.00)</div>
-                <div id="next-grade-marks" class="text-lg font-extrabold text-slate-900 mt-1">0.00 / 100</div>
-              </div>
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">For Perfect 4.00 (A+)</span>
-                <div class="text-xs font-semibold text-slate-600 mt-0.5">80 / 100 Total</div>
-                <div id="perfect-grade-marks" class="text-lg font-extrabold text-brand-600 mt-1">0.00 / 100</div>
-              </div>
-            </div>
-
-            <!-- Interactive "What-If" Final Exam Slider -->
-            <div class="pt-5 border-t border-slate-100 space-y-3.5">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900">"What-If" Final Exam Simulator</h3>
-                  <p class="text-xs text-slate-500">Drag to test any hypothetical final exam score</p>
+            <!-- Active Hero Result Box (hidden until a Target GPA is selected) -->
+            <div id="active-target-result" class="hidden space-y-4">
+              <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-brand-50 via-white to-blue-50/70 dark:from-slate-800/90 dark:via-slate-900 dark:to-brand-950/30 border border-brand-200/80 dark:border-slate-700/80 space-y-4">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span id="hero-target-label" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Required Final Score
+                  </span>
+                  <span id="hero-status-badge" class="px-3 py-1 rounded-full text-xs font-bold">
+                    Achievable
+                  </span>
                 </div>
-                <span id="sim-slider-badge" class="px-3 py-1 rounded-xl bg-brand-600 text-white text-xs font-extrabold">80 / 100</span>
+
+                <!-- Large Hero Score -->
+                <div class="flex items-baseline gap-2 tabular-nums">
+                  <span id="hero-required-score" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-brand-600 dark:text-brand-400">0.00</span>
+                  <span class="text-xl sm:text-2xl font-bold text-slate-400 dark:text-slate-500">/ 100</span>
+                </div>
+
+                <!-- Unreachable Warning Banner -->
+                <div id="unreachable-banner" class="hidden p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-900/70 text-xs text-rose-700 dark:text-rose-300 space-y-1">
+                  <p id="unreachable-short-msg" class="font-bold"></p>
+                  <p id="unreachable-max-msg" class="text-rose-600 dark:text-rose-400"></p>
+                </div>
+
+                <!-- Stacked Contribution Bar & Breakdown Equation -->
+                <div class="space-y-2 pt-1">
+                  <div class="w-full h-3 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden flex">
+                    <div id="bar-ca-part" class="bg-brand-600 dark:bg-brand-500 h-full transition-all duration-300" style="width: 0%"></div>
+                    <div id="bar-final-part" class="bg-amber-400 dark:bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+                  </div>
+                  <p id="hero-breakdown-equation" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed tabular-nums"></p>
+                </div>
               </div>
 
-              <input type="range" id="sim-slider" min="0" max="100" step="1" value="80" oninput="handleSliderChange(this.value)" class="w-full" />
-
-              <div class="grid grid-cols-3 gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
-                <div>
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Marks</span>
-                  <span id="sim-total-marks" class="text-base font-extrabold text-slate-900">80.00</span><span class="text-xs text-slate-400">/100</span>
+              <!-- Milestone Comparison Cards: Next Higher Grade & 4.00 (A+) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">Next Higher Grade</span>
+                  <div id="milestone-next-label" class="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">--</div>
+                  <div id="milestone-next-marks" class="text-lg font-extrabold tabular-nums text-slate-900 dark:text-white mt-1">-- / 100</div>
                 </div>
-                <div class="border-x border-slate-200/80">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Letter Grade</span>
-                  <span id="sim-letter-grade" class="text-base font-extrabold text-brand-600">A+</span>
-                </div>
-                <div>
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Course GPA</span>
-                  <span id="sim-course-gpa" class="text-base font-extrabold text-slate-900">4.00</span>
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">For 4.00 (A+)</span>
+                  <div class="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">80 / 100 Total Marks</div>
+                  <div id="milestone-perfect-marks" class="text-lg font-extrabold tabular-nums text-brand-600 dark:text-brand-400 mt-1">-- / 100</div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </section>
 
+        <!-- 2. Interactive "What-If" Final Exam Simulator -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-5 sm:p-6 space-y-4 transition-colors duration-200">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">"What-If" Final Exam Simulator</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Slide or enter a hypothetical final score (/100) to preview your grade</p>
+            </div>
+            <!-- Synced Number Input + Badge -->
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <label for="sim-number-input" class="sr-only">Hypothetical final exam marks out of 100</label>
+              <input type="number" id="sim-number-input" placeholder="0–100" min="0" max="100" step="any" autocomplete="off"
+                oninput="onSimulatorNumberInput(this.value)"
+                class="w-20 px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold tabular-nums text-right text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
+              <span id="sim-status-pill" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-extrabold tabular-nums">
+                -- / 100
+              </span>
+            </div>
+          </div>
+
+          <input type="range" id="sim-slider" min="0" max="100" step="1" value="50"
+            oninput="onSimulatorSliderInput(this.value)"
+            class="w-full neutral-slider opacity-65 transition-opacity" />
+
+          <div class="grid grid-cols-3 gap-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 text-center tabular-nums">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">Course Total</span>
+              <span id="sim-out-total" class="text-base font-extrabold text-slate-400 dark:text-slate-500">--</span><span class="text-xs text-slate-400 dark:text-slate-500">/100</span>
+            </div>
+            <div class="border-x border-slate-200/80 dark:border-slate-700">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">Letter Grade</span>
+              <span id="sim-out-grade" class="text-base font-extrabold text-slate-400 dark:text-slate-500">--</span>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">Course GPA</span>
+              <span id="sim-out-gpa" class="text-base font-extrabold text-slate-400 dark:text-slate-500">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Compact "All Grade Targets" Reference Table -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden transition-colors duration-200">
+          <div class="px-5 sm:px-6 py-3.5 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">All Grade Targets</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Required final exam score (/100) for every GPA • Click any row to select</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  <th class="py-2.5 pl-5 sm:pl-6 pr-3">GPA &amp; Grade</th>
+                  <th class="py-2.5 px-3">Min Total</th>
+                  <th class="py-2.5 px-3 text-right">Req. Final (/100)</th>
+                  <th class="py-2.5 pl-3 pr-5 sm:pr-6 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="all-grades-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs tabular-nums">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
     </div>
   </main>
 
-  <!-- =======================================================================
-       CALCULATION ENGINE & LOCALSTORAGE PERSISTENCE
-  ======================================================================== -->
+  <!-- =====================================================================
+       APPLICATION LOGIC (VANILLA JAVASCRIPT)
+  ====================================================================== -->
   <script>
-    const STORAGE_KEY = 'final_exam_target_calc_v1';
+    const THEME_KEY = 'final_exam_calc_theme_v1';
 
-    // Standard 4.00 University Grading Scale
+    // Official 4.00 University Grading Scale
     const GRADING_SCALE = [
       { gpa: 4.00, grade: 'A+', minTotal: 80 },
       { gpa: 3.75, grade: 'A',  minTotal: 75 },
@@ -380,256 +623,449 @@
       { gpa: 0.00, grade: 'F',  minTotal: 0  }
     ];
 
-    const DEFAULT_STATE = {
-      ct1Obt: 9,
-      ct1Max: 10,
-      ct2Obt: 12,
-      ct2Max: 20,
-      ct3Obt: 13,
-      ct3Max: 15,
-      assignment: 8.5,
-      midterm: 16.0,
-      attendance: 9.0,
-      targetGPA: 3.75,
-      simFinal: 80
-    };
+    // Quick-select GPA pills requested
+    const QUICK_PILL_GPAS = [4.00, 3.75, 3.50, 3.25, 3.00, 2.00];
 
-    let state = loadState();
+    // Application state (starts completely blank/unselected)
+    function createInitialState() {
+      return {
+        ct: [
+          { obt: null, max: null },
+          { obt: null, max: null },
+          { obt: null, max: null }
+        ],
+        assignment: null,
+        midterm: null,
+        attendance: null,
+        targetGPA: null,
+        simFinal: null
+      };
+    }
 
-    function loadState() {
+    let state = createInitialState();
+
+    // ---------------------------------------------------------------------
+    // Theme Toggle
+    // ---------------------------------------------------------------------
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isDark = root.classList.toggle('dark');
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (!saved) return { ...DEFAULT_STATE };
-        return { ...DEFAULT_STATE, ...JSON.parse(saved) };
-      } catch (e) {
-        return { ...DEFAULT_STATE };
-      }
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      } catch (e) {}
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        // Ignore storage errors in restricted contexts
-      }
+    // ---------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------
+    function parseNullableFloat(raw) {
+      if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+      const num = Number(raw);
+      return Number.isFinite(num) ? num : null;
     }
 
-    function getBandByGPA(gpa) {
-      return GRADING_SCALE.find(b => Math.abs(b.gpa - gpa) < 0.001) || GRADING_SCALE[1];
+    function clamp(num, min, max) {
+      return Math.min(max, Math.max(min, num));
     }
 
-    function getBandByMarks(totalMarks) {
+    function getScaleBandByGPA(gpa) {
+      return GRADING_SCALE.find(b => Math.abs(b.gpa - gpa) < 0.001) || null;
+    }
+
+    function getScaleBandByTotal(total) {
       for (const band of GRADING_SCALE) {
-        if (totalMarks >= band.minTotal) return band;
+        if (total >= band.minTotal) return band;
       }
       return GRADING_SCALE[GRADING_SCALE.length - 1];
     }
 
-    function clamp(val, min, max) {
-      if (isNaN(val)) return min;
-      return Math.min(max, Math.max(min, val));
-    }
-
-    function populateTargetControls() {
-      const selectableBands = GRADING_SCALE.filter(b => b.gpa > 0);
+    // ---------------------------------------------------------------------
+    // Render Quick-Select GPA Pills & Sync Dropdown
+    // ---------------------------------------------------------------------
+    function renderTargetSelectorControls() {
       const selectEl = document.getElementById('target-gpa-select');
-      const pillsEl = document.getElementById('target-gpa-pills');
+      selectEl.value = state.targetGPA !== null ? state.targetGPA.toFixed(2) : '';
 
-      selectEl.innerHTML = selectableBands.map(b =>
-        `<option value="${b.gpa.toFixed(2)}" ${Math.abs(state.targetGPA - b.gpa) < 0.001 ? 'selected' : ''}>
-          ${b.gpa.toFixed(2)} — ${b.grade} (${b.minTotal}%)
-        </option>`
-      ).join('');
-
-      pillsEl.innerHTML = selectableBands.map(b => {
-        const active = Math.abs(state.targetGPA - b.gpa) < 0.001;
+      const pillsContainer = document.getElementById('quick-gpa-pills');
+      pillsContainer.innerHTML = QUICK_PILL_GPAS.map(gpaVal => {
+        const band = getScaleBandByGPA(gpaVal);
+        const isActive = state.targetGPA !== null && Math.abs(state.targetGPA - gpaVal) < 0.001;
         return `
-          <button type="button" onclick="setTargetGPA(${b.gpa})"
-            class="px-2.5 py-2 rounded-xl border text-center transition ${active
+          <button type="button" onclick="toggleQuickPillGPA(${gpaVal})"
+            class="px-2 py-2 rounded-xl border text-center transition cursor-pointer ${isActive
               ? 'bg-brand-600 border-brand-600 text-white shadow-xs'
-              : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-brand-300 hover:bg-white'}">
-            <div class="text-xs font-extrabold">${b.gpa.toFixed(2)} <span class="font-semibold opacity-90">(${b.grade})</span></div>
-            <div class="text-[10px] ${active ? 'text-brand-100' : 'text-slate-400'} font-medium">${b.minTotal}% min</div>
+              : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-300 dark:hover:border-brand-500 hover:bg-white dark:hover:bg-slate-800'}">
+            <div class="text-xs font-extrabold tabular-nums">${band.gpa.toFixed(2)}</div>
+            <div class="text-[10px] font-semibold ${isActive ? 'text-brand-100' : 'text-slate-400 dark:text-slate-500'}">${band.grade} (${band.minTotal}%)</div>
           </button>
         `;
       }).join('');
     }
 
-    function setInputValueIfUnfocused(id, value) {
-      const el = document.getElementById(id);
-      if (el && document.activeElement !== el) {
-        el.value = value;
+    // ---------------------------------------------------------------------
+    // Input Event Handlers
+    // ---------------------------------------------------------------------
+    function onAssessmentInput() {
+      for (let i = 0; i < 3; i++) {
+        const obtVal = parseNullableFloat(document.getElementById(`ct${i + 1}-obt`).value);
+        const maxVal = parseNullableFloat(document.getElementById(`ct${i + 1}-max`).value);
+        state.ct[i] = { obt: obtVal, max: maxVal };
       }
-    }
+      state.assignment = parseNullableFloat(document.getElementById('assign-obt').value);
+      state.midterm = parseNullableFloat(document.getElementById('mid-obt').value);
+      state.attendance = parseNullableFloat(document.getElementById('att-obt').value);
 
-    function syncInputsFromState() {
-      setInputValueIfUnfocused('ct1-obt', state.ct1Obt);
-      setInputValueIfUnfocused('ct1-max', state.ct1Max);
-      setInputValueIfUnfocused('ct2-obt', state.ct2Obt);
-      setInputValueIfUnfocused('ct2-max', state.ct2Max);
-      setInputValueIfUnfocused('ct3-obt', state.ct3Obt);
-      setInputValueIfUnfocused('ct3-max', state.ct3Max);
-      setInputValueIfUnfocused('assign-obt', state.assignment);
-      setInputValueIfUnfocused('mid-obt', state.midterm);
-      setInputValueIfUnfocused('att-obt', state.attendance);
-      document.getElementById('sim-slider').value = state.simFinal;
-    }
-
-    function handleInputChange() {
-      const ct1Max = Math.max(0.5, parseFloat(document.getElementById('ct1-max').value) || 0.5);
-      const ct2Max = Math.max(0.5, parseFloat(document.getElementById('ct2-max').value) || 0.5);
-      const ct3Max = Math.max(0.5, parseFloat(document.getElementById('ct3-max').value) || 0.5);
-
-      state.ct1Max = ct1Max;
-      state.ct2Max = ct2Max;
-      state.ct3Max = ct3Max;
-
-      state.ct1Obt = clamp(parseFloat(document.getElementById('ct1-obt').value) || 0, 0, ct1Max);
-      state.ct2Obt = clamp(parseFloat(document.getElementById('ct2-obt').value) || 0, 0, ct2Max);
-      state.ct3Obt = clamp(parseFloat(document.getElementById('ct3-obt').value) || 0, 0, ct3Max);
-
-      state.assignment = clamp(parseFloat(document.getElementById('assign-obt').value) || 0, 0, 10);
-      state.midterm = clamp(parseFloat(document.getElementById('mid-obt').value) || 0, 0, 20);
-      state.attendance = clamp(parseFloat(document.getElementById('att-obt').value) || 0, 0, 10);
-
-      saveState();
       recalculateAndRender();
     }
 
-    function setTargetGPA(gpa) {
-      state.targetGPA = gpa;
-      saveState();
-      populateTargetControls();
+    function onSelectDropdownGPA(valStr) {
+      state.targetGPA = valStr === '' ? null : parseFloat(valStr);
+      renderTargetSelectorControls();
       recalculateAndRender();
     }
 
-    function handleSliderChange(val) {
-      state.simFinal = clamp(parseFloat(val) || 0, 0, 100);
-      saveState();
+    function toggleQuickPillGPA(gpaVal) {
+      if (state.targetGPA !== null && Math.abs(state.targetGPA - gpaVal) < 0.001) {
+        state.targetGPA = null;
+      } else {
+        state.targetGPA = gpaVal;
+      }
+      renderTargetSelectorControls();
       recalculateAndRender();
     }
 
-    function resetCalculator() {
-      state = { ...DEFAULT_STATE };
-      saveState();
-      syncInputsFromState();
-      populateTargetControls();
+    function onSimulatorSliderInput(valStr) {
+      const val = clamp(parseFloat(valStr) || 0, 0, 100);
+      state.simFinal = val;
+      document.getElementById('sim-number-input').value = val;
       recalculateAndRender();
     }
 
-    function recalculateAndRender() {
-      // 1. Convert each Class Test to / 2.5 (safely clamped)
-      const cts = [
-        { idx: 0, score: clamp((state.ct1Obt / state.ct1Max) * 2.5, 0, 2.5) },
-        { idx: 1, score: clamp((state.ct2Obt / state.ct2Max) * 2.5, 0, 2.5) },
-        { idx: 2, score: clamp((state.ct3Obt / state.ct3Max) * 2.5, 0, 2.5) }
+    function onSimulatorNumberInput(valStr) {
+      const parsed = parseNullableFloat(valStr);
+      if (parsed === null) {
+        state.simFinal = null;
+        document.getElementById('sim-slider').value = 50;
+      } else {
+        const clamped = clamp(parsed, 0, 100);
+        state.simFinal = clamped;
+        document.getElementById('sim-slider').value = clamped;
+      }
+      recalculateAndRender();
+    }
+
+    function clearDOMFields() {
+      const ids = [
+        'ct1-obt', 'ct1-max',
+        'ct2-obt', 'ct2-max',
+        'ct3-obt', 'ct3-max',
+        'assign-obt', 'mid-obt', 'att-obt',
+        'sim-number-input'
       ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.getElementById('target-gpa-select').value = '';
+      document.getElementById('sim-slider').value = 50;
+    }
 
-      // Determine Best 2 of 3 Class Tests
-      const sortedCts = [...cts].sort((a, b) => b.score - a.score);
-      const keptIndices = new Set([sortedCts[0].idx, sortedCts[1].idx]);
-      const best2CT = sortedCts[0].score + sortedCts[1].score; // Max 5.00
+    function resetAll() {
+      state = createInitialState();
+      clearDOMFields();
+      renderTargetSelectorControls();
+      recalculateAndRender();
+    }
 
-      // Update CT rows UI
-      cts.forEach(ct => {
-        document.getElementById(`ct${ct.idx + 1}-conv`).textContent = ct.score.toFixed(2);
-        const badge = document.getElementById(`ct-badge-${ct.idx}`);
-        const row = document.getElementById(`ct-row-${ct.idx}`);
-        if (keptIndices.has(ct.idx)) {
-          badge.textContent = 'Kept';
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-          row.classList.remove('opacity-60', 'bg-slate-50/70');
+    // ---------------------------------------------------------------------
+    // Core Calculation & UI Synchronization
+    // ---------------------------------------------------------------------
+    function recalculateAndRender() {
+      // 1. Validate & Normalize Class Tests (each normalized out of 5.00)
+      const evaluatedCTs = state.ct.map((ct, idx) => {
+        const hasObt = ct.obt !== null;
+        const hasMax = ct.max !== null;
+
+        let isInvalid = false;
+        let isValid = false;
+        let normalized = 0;
+
+        if (hasObt && ct.obt < 0) {
+          isInvalid = true;
+        } else if (hasMax && ct.max <= 0) {
+          isInvalid = true;
+        } else if (hasObt && hasMax) {
+          if (ct.obt > ct.max) {
+            isInvalid = true;
+          } else {
+            isValid = true;
+            normalized = (ct.obt / ct.max) * 5;
+          }
+        }
+
+        return { idx, isValid, isInvalid, normalized };
+      });
+
+      const validCTs = evaluatedCTs.filter(c => c.isValid);
+      const sortedValid = [...validCTs].sort((a, b) => b.normalized - a.normalized);
+      const bestTwo = sortedValid.slice(0, 2);
+      const bestTwoSet = new Set(bestTwo.map(c => c.idx));
+      const best2CTSum = bestTwo.reduce((acc, c) => acc + c.normalized, 0);
+
+      // Update each CT row UI
+      evaluatedCTs.forEach(item => {
+        const rowEl = document.getElementById(`ct-row-${item.idx}`);
+        const statusEl = document.getElementById(`ct-status-${item.idx}`);
+        const convEl = document.getElementById(`ct${item.idx + 1}-conv`);
+        const warnEl = document.getElementById(`ct-warn-${item.idx}`);
+        const obtInput = document.getElementById(`ct${item.idx + 1}-obt`);
+
+        if (item.isInvalid) {
+          convEl.textContent = '--';
+          warnEl.classList.remove('hidden');
+          obtInput.classList.add('border-rose-400', 'dark:border-rose-500');
+          statusEl.classList.remove('hidden');
+          statusEl.textContent = 'Invalid';
+          statusEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300';
+          rowEl.classList.remove('opacity-60', 'bg-slate-50/70', 'dark:bg-slate-800/30');
         } else {
-          badge.textContent = 'Dropped';
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
-          row.classList.add('opacity-60', 'bg-slate-50/70');
+          warnEl.classList.add('hidden');
+          obtInput.classList.remove('border-rose-400', 'dark:border-rose-500');
+
+          if (item.isValid) {
+            convEl.textContent = item.normalized.toFixed(2);
+            statusEl.classList.remove('hidden');
+
+            // Only mark "Best 2" / "Dropped" when all 3 valid CTs are entered
+            if (validCTs.length === 3) {
+              if (bestTwoSet.has(item.idx)) {
+                statusEl.textContent = 'Best 2';
+                statusEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300';
+                rowEl.classList.remove('opacity-60', 'bg-slate-50/70', 'dark:bg-slate-800/30');
+              } else {
+                statusEl.textContent = 'Dropped';
+                statusEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full line-through bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+                rowEl.classList.add('opacity-60', 'bg-slate-50/70', 'dark:bg-slate-800/30');
+              }
+            } else {
+              // 1 or 2 valid CTs entered: count them without marking any as dropped
+              statusEl.textContent = 'Counted';
+              statusEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300';
+              rowEl.classList.remove('opacity-60', 'bg-slate-50/70', 'dark:bg-slate-800/30');
+            }
+          } else {
+            convEl.textContent = '--';
+            statusEl.classList.add('hidden');
+            rowEl.classList.remove('opacity-60', 'bg-slate-50/70', 'dark:bg-slate-800/30');
+          }
         }
       });
 
-      document.getElementById('best2-ct-display').textContent = `${best2CT.toFixed(2)} / 5.00`;
+      document.getElementById('best2-ct-total').textContent = `${best2CTSum.toFixed(2)} / 10`;
 
-      // 2. Raw Total R (out of 45) and Converted CA (out of 50)
-      const rawR = best2CT + state.assignment + state.midterm + state.attendance;
-      const convertedCA = (rawR / 45) * 50;
-
-      document.getElementById('raw-total-display').innerHTML = `${rawR.toFixed(2)} <span class="text-xs font-semibold text-brand-200">/ 45</span>`;
-      document.getElementById('ca-total-display').innerHTML = `${convertedCA.toFixed(2)} <span class="text-sm font-semibold text-brand-200">/ 50</span>`;
-
-      // 3. Target GPA & Required Final Exam Score (/100)
-      const targetBand = getBandByGPA(state.targetGPA);
-      const targetMinTotal = targetBand.minTotal;
-      const requiredFinal100 = (targetMinTotal - convertedCA) * 2;
-      const requiredFinalContribution50 = Math.max(0, targetMinTotal - convertedCA);
-
-      const reqDisplayEl = document.getElementById('required-final-display');
-      const statusBadgeEl = document.getElementById('status-badge');
-      const unreachableNoteEl = document.getElementById('unreachable-note');
-
-      const displayRequired = Math.max(0, requiredFinal100);
-      reqDisplayEl.textContent = displayRequired.toFixed(2);
-      unreachableNoteEl.classList.add('hidden');
-
-      if (requiredFinal100 <= 0) {
-        reqDisplayEl.className = 'text-5xl sm:text-6xl font-extrabold text-brand-600 tracking-tight';
-        statusBadgeEl.textContent = 'Already Secured';
-        statusBadgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-brand-100 text-brand-700';
-      } else if (requiredFinal100 > 100) {
-        reqDisplayEl.className = 'text-5xl sm:text-6xl font-extrabold text-red-600 tracking-tight';
-        statusBadgeEl.textContent = 'Unreachable (>100 needed)';
-        statusBadgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700';
-
-        const maxPossibleTotal = convertedCA + 50;
-        const maxBand = getBandByMarks(maxPossibleTotal);
-        document.getElementById('max-possible-grade').textContent = `${maxBand.grade} (${maxBand.gpa.toFixed(2)}) at ${maxPossibleTotal.toFixed(2)}/100`;
-        unreachableNoteEl.classList.remove('hidden');
-      } else if (requiredFinal100 > 85) {
-        reqDisplayEl.className = 'text-5xl sm:text-6xl font-extrabold text-amber-600 tracking-tight';
-        statusBadgeEl.textContent = 'Challenging';
-        statusBadgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700';
-      } else {
-        reqDisplayEl.className = 'text-5xl sm:text-6xl font-extrabold text-brand-600 tracking-tight';
-        statusBadgeEl.textContent = 'Target Achievable';
-        statusBadgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+      // 2. Validate & Compute Assignment (/10), Midterm (/20), Attendance (/10)
+      function processFixedComponent(rawVal, maxVal, inputId, warnId) {
+        const inputEl = document.getElementById(inputId);
+        const warnEl = document.getElementById(warnId);
+        if (rawVal === null) {
+          inputEl.classList.remove('border-rose-400', 'dark:border-rose-500');
+          warnEl.classList.add('hidden');
+          return 0;
+        }
+        if (rawVal < 0 || rawVal > maxVal) {
+          inputEl.classList.add('border-rose-400', 'dark:border-rose-500');
+          warnEl.classList.remove('hidden');
+          return clamp(rawVal, 0, maxVal);
+        }
+        inputEl.classList.remove('border-rose-400', 'dark:border-rose-500');
+        warnEl.classList.add('hidden');
+        return rawVal;
       }
 
-      // Breakdown line & visual bar
-      document.getElementById('breakdown-line').innerHTML = `
-        Current CA (<strong class="text-slate-900">${convertedCA.toFixed(2)} / 50</strong>) + Required Final Contribution (<strong class="text-slate-900">${requiredFinalContribution50.toFixed(2)} / 50</strong>) = Minimum Semester Total (<strong class="text-brand-700">${targetMinTotal} / 100</strong>)
-      `;
-      document.getElementById('bar-ca').style.width = `${clamp(convertedCA, 0, 50)}%`;
-      document.getElementById('bar-final').style.width = `${clamp(requiredFinalContribution50, 0, 50)}%`;
+      const assignScore = processFixedComponent(state.assignment, 10, 'assign-obt', 'assign-warn');
+      const midScore = processFixedComponent(state.midterm, 20, 'mid-obt', 'mid-warn');
+      const attScore = processFixedComponent(state.attendance, 10, 'att-obt', 'att-warn');
 
-      // 4. Quick Milestones (Next Higher Grade & Perfect 4.00)
-      const currentIdx = GRADING_SCALE.findIndex(b => Math.abs(b.gpa - targetBand.gpa) < 0.001);
-      const nextBand = currentIdx > 0 ? GRADING_SCALE[currentIdx - 1] : GRADING_SCALE[0];
-      const nextReq100 = Math.max(0, (nextBand.minTotal - convertedCA) * 2);
+      // Direct Continuous Assessment Total out of 50
+      const caTotal = best2CTSum + assignScore + midScore + attScore;
 
-      document.getElementById('next-grade-label').textContent = `${nextBand.grade} (${nextBand.gpa.toFixed(2)}) — ${nextBand.minTotal}% Min`;
-      document.getElementById('next-grade-marks').textContent = nextReq100 > 100
-        ? `${nextReq100.toFixed(2)} / 100 (Unreachable)`
-        : `${nextReq100.toFixed(2)} / 100`;
+      document.getElementById('sum-ct').textContent = best2CTSum.toFixed(2);
+      document.getElementById('sum-assign').textContent = assignScore.toFixed(2);
+      document.getElementById('sum-mid').textContent = midScore.toFixed(2);
+      document.getElementById('sum-att').textContent = attScore.toFixed(2);
+      document.getElementById('ca-total-display').textContent = caTotal.toFixed(2);
+      document.getElementById('ca-progress-bar').style.width = `${clamp((caTotal / 50) * 100, 0, 100)}%`;
 
-      const perfectReq100 = Math.max(0, (80 - convertedCA) * 2);
-      document.getElementById('perfect-grade-marks').textContent = perfectReq100 > 100
-        ? `${perfectReq100.toFixed(2)} / 100 (Unreachable)`
-        : `${perfectReq100.toFixed(2)} / 100`;
+      // 3. Final Exam Target Calculation
+      const emptyPromptEl = document.getElementById('empty-target-prompt');
+      const activeResultEl = document.getElementById('active-target-result');
 
-      // 5. Interactive "What-If" Final Exam Slider
-      const simFinal = state.simFinal;
-      const simTotal = convertedCA + (simFinal / 2);
-      const simBand = getBandByMarks(simTotal);
+      if (state.targetGPA === null) {
+        emptyPromptEl.classList.remove('hidden');
+        activeResultEl.classList.add('hidden');
+      } else {
+        emptyPromptEl.classList.add('hidden');
+        activeResultEl.classList.remove('hidden');
 
-      document.getElementById('sim-slider-badge').textContent = `${simFinal} / 100`;
-      document.getElementById('sim-total-marks').textContent = simTotal.toFixed(2);
-      document.getElementById('sim-letter-grade').textContent = simBand.grade;
-      document.getElementById('sim-course-gpa').textContent = simBand.gpa.toFixed(2);
+        const targetBand = getScaleBandByGPA(state.targetGPA);
+        const targetMinTotal = targetBand.minTotal;
+        const reqFinalContrib50 = targetMinTotal - caTotal;
+        const reqFinalExam100 = reqFinalContrib50 * 2;
+        const displayFinal100 = Math.max(0, reqFinalExam100);
+        const displayFinalContrib50 = Math.max(0, reqFinalContrib50);
+
+        document.getElementById('hero-target-label').textContent =
+          `Required Final Score for ${targetBand.gpa.toFixed(2)} (${targetBand.grade})`;
+
+        const heroScoreEl = document.getElementById('hero-required-score');
+        const statusBadgeEl = document.getElementById('hero-status-badge');
+        const unreachableBanner = document.getElementById('unreachable-banner');
+
+        heroScoreEl.textContent = displayFinal100.toFixed(2);
+        unreachableBanner.classList.add('hidden');
+
+        if (reqFinalExam100 <= 0) {
+          heroScoreEl.className = 'text-5xl sm:text-6xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400';
+          statusBadgeEl.textContent = 'Already Secured';
+          statusBadgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/90 text-emerald-700 dark:text-emerald-300';
+        } else if (reqFinalExam100 <= 80) {
+          heroScoreEl.className = 'text-5xl sm:text-6xl font-extrabold tracking-tight text-brand-600 dark:text-brand-400';
+          statusBadgeEl.textContent = 'Achievable';
+          statusBadgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/90 text-emerald-700 dark:text-emerald-300';
+        } else if (reqFinalExam100 <= 100) {
+          heroScoreEl.className = 'text-5xl sm:text-6xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400';
+          statusBadgeEl.textContent = 'Challenging';
+          statusBadgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/90 text-amber-700 dark:text-amber-300';
+        } else {
+          heroScoreEl.className = 'text-5xl sm:text-6xl font-extrabold tracking-tight text-rose-600 dark:text-rose-400';
+          statusBadgeEl.textContent = 'Unreachable';
+          statusBadgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950/90 text-rose-700 dark:text-rose-300';
+
+          const shortFinalMarks = reqFinalExam100 - 100;
+          const maxTotalPossible = caTotal + 50;
+          const maxBand = getScaleBandByTotal(maxTotalPossible);
+
+          document.getElementById('unreachable-short-msg').textContent =
+            `Short by ${shortFinalMarks.toFixed(2)} final exam marks (or ${(shortFinalMarks / 2).toFixed(2)} course marks) even with 100/100 on the final.`;
+          document.getElementById('unreachable-max-msg').textContent =
+            `Maximum achievable grade with 100/100 on the final: ${maxBand.gpa.toFixed(2)} (${maxBand.grade}) at ${maxTotalPossible.toFixed(2)}/100 total.`;
+          unreachableBanner.classList.remove('hidden');
+        }
+
+        // Stacked progress bar & breakdown equation
+        document.getElementById('bar-ca-part').style.width = `${clamp(caTotal, 0, 50)}%`;
+        document.getElementById('bar-final-part').style.width = `${clamp(displayFinalContrib50, 0, 50)}%`;
+        document.getElementById('hero-breakdown-equation').innerHTML = `
+          CA <strong class="text-slate-900 dark:text-white">${caTotal.toFixed(2)}/50</strong> + Final <strong class="text-slate-900 dark:text-white">${displayFinalContrib50.toFixed(2)}/50</strong> = Target <strong class="text-brand-700 dark:text-brand-400">${targetMinTotal}/100</strong>
+        `;
+
+        // Milestone 1: Next Higher Grade
+        const bandIndex = GRADING_SCALE.findIndex(b => Math.abs(b.gpa - targetBand.gpa) < 0.001);
+        if (bandIndex === 0) {
+          document.getElementById('milestone-next-label').textContent = 'Highest Grade Selected';
+          document.getElementById('milestone-next-marks').textContent = '4.00 (A+)';
+        } else {
+          const nextBand = GRADING_SCALE[bandIndex - 1];
+          const nextReq100 = Math.max(0, (nextBand.minTotal - caTotal) * 2);
+          document.getElementById('milestone-next-label').textContent =
+            `${nextBand.gpa.toFixed(2)} (${nextBand.grade}) • ${nextBand.minTotal}% min`;
+          document.getElementById('milestone-next-marks').textContent =
+            nextReq100 > 100 ? `${nextReq100.toFixed(2)} / 100 (>100)` : `${nextReq100.toFixed(2)} / 100`;
+        }
+
+        // Milestone 2: 4.00 (A+)
+        const perfectReq100 = Math.max(0, (80 - caTotal) * 2);
+        document.getElementById('milestone-perfect-marks').textContent =
+          perfectReq100 > 100 ? `${perfectReq100.toFixed(2)} / 100 (>100)` : `${perfectReq100.toFixed(2)} / 100`;
+      }
+
+      // 4. Interactive "What-If" Final Exam Simulator
+      const simSlider = document.getElementById('sim-slider');
+      const simPill = document.getElementById('sim-status-pill');
+      const simTotalEl = document.getElementById('sim-out-total');
+      const simGradeEl = document.getElementById('sim-out-grade');
+      const simGpaEl = document.getElementById('sim-out-gpa');
+
+      if (state.simFinal === null) {
+        simSlider.classList.add('neutral-slider', 'opacity-65');
+        simPill.textContent = '-- / 100';
+        simPill.className = 'px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-extrabold tabular-nums';
+
+        simTotalEl.textContent = '--';
+        simTotalEl.className = 'text-base font-extrabold text-slate-400 dark:text-slate-500';
+        simGradeEl.textContent = '--';
+        simGradeEl.className = 'text-base font-extrabold text-slate-400 dark:text-slate-500';
+        simGpaEl.textContent = '--';
+        simGpaEl.className = 'text-base font-extrabold text-slate-400 dark:text-slate-500';
+      } else {
+        simSlider.classList.remove('neutral-slider', 'opacity-65');
+        const simFinal = state.simFinal;
+        const simTotal = caTotal + (simFinal / 2);
+        const simBand = getScaleBandByTotal(simTotal);
+
+        simPill.textContent = `${Number.isInteger(simFinal) ? simFinal : simFinal.toFixed(1)} / 100`;
+        simPill.className = 'px-2.5 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-extrabold tabular-nums';
+
+        simTotalEl.textContent = simTotal.toFixed(2);
+        simTotalEl.className = 'text-base font-extrabold text-slate-900 dark:text-white';
+        simGradeEl.textContent = simBand.grade;
+        simGradeEl.className = 'text-base font-extrabold text-brand-600 dark:text-brand-400';
+        simGpaEl.textContent = simBand.gpa.toFixed(2);
+        simGpaEl.className = 'text-base font-extrabold text-slate-900 dark:text-white';
+      }
+
+      // 5. All Grade Targets Reference Table (4.00 down to 2.00)
+      const tbody = document.getElementById('all-grades-tbody');
+      const passingScale = GRADING_SCALE.filter(b => b.gpa >= 2.00);
+
+      tbody.innerHTML = passingScale.map(band => {
+        const rawReq100 = (band.minTotal - caTotal) * 2;
+        const clampedReq100 = Math.max(0, rawReq100);
+        const isRowSelected = state.targetGPA !== null && Math.abs(state.targetGPA - band.gpa) < 0.001;
+
+        let badgeHtml = '';
+        let scoreClass = 'text-slate-900 dark:text-white';
+        if (rawReq100 <= 0) {
+          scoreClass = 'text-emerald-600 dark:text-emerald-400';
+          badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/90 text-emerald-700 dark:text-emerald-300">Secured</span>';
+        } else if (rawReq100 <= 80) {
+          scoreClass = 'text-brand-600 dark:text-brand-400';
+          badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">Achievable</span>';
+        } else if (rawReq100 <= 100) {
+          scoreClass = 'text-amber-600 dark:text-amber-400';
+          badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/90 text-amber-700 dark:text-amber-300">Challenging</span>';
+        } else {
+          scoreClass = 'text-rose-600 dark:text-rose-400';
+          badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/90 text-rose-700 dark:text-rose-300">Unreachable</span>';
+        }
+
+        return `
+          <tr onclick="toggleQuickPillGPA(${band.gpa})"
+            class="cursor-pointer transition-colors ${isRowSelected
+              ? 'bg-brand-50/90 dark:bg-brand-950/50'
+              : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}">
+            <td class="py-2.5 pl-5 sm:pl-6 pr-3 font-bold text-slate-900 dark:text-white">
+              ${band.gpa.toFixed(2)} <span class="text-slate-500 dark:text-slate-400 font-semibold">(${band.grade})</span>
+            </td>
+            <td class="py-2.5 px-3 text-slate-500 dark:text-slate-400 font-medium">${band.minTotal}%</td>
+            <td class="py-2.5 px-3 text-right font-extrabold ${scoreClass}">${clampedReq100.toFixed(2)}</td>
+            <td class="py-2.5 pl-3 pr-5 sm:pr-6 text-right">${badgeHtml}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    // Initialize on load
+    // Ensure completely empty fields on initial load & browser back/forward cache restore
     window.addEventListener('DOMContentLoaded', () => {
-      syncInputsFromState();
-      populateTargetControls();
+      clearDOMFields();
+      renderTargetSelectorControls();
       recalculateAndRender();
+    });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        resetAll();
+      }
     });
   </script>
 </body>
